@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeLearn · 智能代码学习平台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg0:#0d1117;--bg1:#161b22;--bg2:#21262d;--bd:#30363d;
+  --t1:#e6edf3;--t2:#8b949e;
+  --blue:#58a6ff;--green:#7ee787;--purple:#d2a8ff;
+  --orange:#ffa657;--red:#ff7b72;--yellow:#e3b341;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC',sans-serif;background:var(--bg0);color:var(--t1);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+/* ── Header ── */
+.hd{background:var(--bg1);border-bottom:1px solid var(--bd);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.logo{font-size:18px;font-weight:700;background:linear-gradient(90deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.lang-bar{display:flex;gap:6px}
+.lb{padding:5px 12px;border:1px solid var(--bd);background:var(--bg2);color:var(--t2);border-radius:5px;cursor:pointer;font-size:13px;transition:.2s}
+.lb:hover,.lb.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* ── Layout ── */
+.wrap{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.top{flex:1;display:flex;min-height:0;border-bottom:1px solid var(--bd)}
+.bot{height:44%;display:flex;flex-direction:column;min-height:0}
+
+/* ── Panels ── */
+.pane{display:flex;flex-direction:column;flex:1;min-width:0}
+.pane+.pane{border-left:1px solid var(--bd)}
+.ph{background:var(--bg1);border-bottom:1px solid var(--bd);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.pt{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.pa{display:flex;gap:6px}
+
+/* ── Buttons ── */
+.btn{padding:5px 12px;border:1px solid var(--bd);background:var(--bg2);color:var(--t2);border-radius:5px;cursor:pointer;font-size:12px;transition:.2s}
+.btn:hover{background:var(--bd);color:var(--t1)}
+.btn-p{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn-p:hover{background:#4a9eff}
+.btn-g{background:var(--green);color:var(--bg0);border-color:var(--green);font-weight:600}
+.btn-g:hover{background:#6bd476}
+
+/* ── Code Editor ── */
+.editor-wrap{flex:1;position:relative;overflow:hidden}
+#codeInput{width:100%;height:100%;background:var(--bg0);color:var(--t1);border:none;padding:14px;font-family:'Consolas','Monaco',monospace;font-size:14px;line-height:1.7;resize:none;outline:none;tab-size:4}
+#codeInput::placeholder{color:var(--t2)}
+
+/* ── Analysis Tabs ── */
+.tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--bd);flex-shrink:0}
+.tab{padding:10px 18px;border:none;background:transparent;color:var(--t2);cursor:pointer;font-size:13px;transition:.2s;border-bottom:2px solid transparent}
+.tab:hover{color:var(--t1)}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue);background:var(--bg1)}
+.tab-body{flex:1;overflow-y:auto;padding:14px}
+
+/* ── Line Cards ── */
+.lcard{margin-bottom:10px;background:var(--bg0);border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.lcard-hd{background:var(--bg2);padding:9px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.lcard-hd:hover{background:var(--bd)}
+.lnum{background:var(--blue);color:#fff;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;min-width:32px;text-align:center}
+.lcode{font-family:monospace;font-size:13px;color:var(--orange);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.larrow{color:var(--t2);font-size:12px;transition:.2s}
+.lcard.open .larrow{transform:rotate(90deg)}
+.lcard-bd{display:none;padding:12px}
+.lcard.open .lcard-bd{display:block}
+.lmean{font-size:14px;color:var(--t1);line-height:1.7;margin-bottom:10px}
+.ltags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tag{padding:3px 9px;background:var(--bg2);border-radius:4px;font-size:12px;font-family:monospace}
+.tag .k{color:var(--purple);font-weight:600}
+.tag .v{color:var(--t2)}
+.tip{padding:10px;background:var(--bg2);border-radius:6px;border-left:3px solid var(--yellow);font-size:12px;color:var(--t2);line-height:1.6}
+.tip strong{color:var(--yellow)}
+
+/* ── Concepts ── */
+.citem{margin-bottom:12px;padding:12px;background:var(--bg0);border:1px solid var(--bd);border-radius:8px;border-left:3px solid var(--purple)}
+.ctitle{font-weight:600;color:var(--purple);font-size:14px;margin-bottom:6px}
+.cdesc{color:var(--t2);font-size:13px;line-height:1.6}
+.cex{margin-top:8px;background:var(--bg2);border-radius:4px;padding:8px;font-family:monospace;font-size:12px;color:var(--green)}
+
+/* ── Expansion ── */
+.egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.ecard{background:var(--bg0);border:1px solid var(--bd);border-radius:8px;padding:12px;cursor:pointer;transition:.2s}
+.ecard:hover{border-color:var(--blue);transform:translateY(-2px)}
+.etitle{font-weight:600;color:var(--blue);font-size:13px;margin-bottom:5px}
+.edesc{color:var(--t2);font-size:12px;line-height:1.5}
+.ecode{margin-top:8px;background:var(--bg2);border-radius:4px;padding:6px;font-family:monospace;font-size:11px;color:var(--green)}
+
+/* ── Quiz ── */
+.qhd{background:var(--bg1);border-bottom:1px solid var(--bd);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.qwrap{flex:1;display:flex;overflow:hidden}
+.qside{flex:1;display:flex;flex-direction:column;padding:16px;overflow-y:auto}
+.qside+.qside{border-left:1px solid var(--bd)}
+.qbadge{display:inline-block;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:600;color:#fff;margin-bottom:12px}
+.qtype-mean{background:var(--purple)}
+.qtype-write{background:var(--blue)}
+.qtype-effect{background:var(--orange);color:var(--bg0)}
+.qtext{font-size:15px;line-height:1.7;margin-bottom:14px}
+.qcode{background:var(--bg2);border:1px solid var(--bd);border-radius:6px;padding:12px;font-family:monospace;font-size:13px;color:var(--orange);margin-bottom:12px;white-space:pre-wrap;overflow-x:auto}
+.answer-area{flex:1;display:flex;flex-direction:column}
+#answerInput{flex:1;min-height:100px;background:var(--bg2);border:1px solid var(--bd);border-radius:6px;padding:12px;color:var(--t1);font-family:monospace;font-size:14px;line-height:1.6;resize:none;outline:none;margin-bottom:12px}
+#answerInput:focus{border-color:var(--blue)}
+.act-row{display:flex;gap:8px}
+
+/* ── Feedback ── */
+.fb{margin-top:14px;padding:14px;border-radius:8px;display:none}
+.fb.show{display:block}
+.fb-ok{background:rgba(126,231,135,.08);border:1px solid var(--green)}
+.fb-ng{background:rgba(255,123,114,.08);border:1px solid var(--red)}
+.fb-hd{font-weight:600;font-size:14px;margin-bottom:8px}
+.fb-ok .fb-hd{color:var(--green)}
+.fb-ng .fb-hd{color:var(--red)}
+.fb-body{color:var(--t2);font-size:13px;line-height:1.7}
+.fb-body strong{color:var(--t1)}
+.fb-ans{margin-top:10px;padding:10px;background:var(--bg2);border-radius:6px;border-left:3px solid var(--green)}
+.fb-ans-label{font-size:11px;color:var(--green);font-weight:600;margin-bottom:4px}
+.fb-ans-code{font-family:monospace;font-size:13px;color:var(--t1);white-space:pre-wrap}
+
+/* ── Empty ── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--t2);text-align:center;padding:30px}
+.empty-ic{font-size:40px;margin-bottom:12px;opacity:.5}
+.empty-t{font-size:15px;font-weight:600;color:var(--t1);margin-bottom:6px}
+.empty-d{font-size:13px;line-height:1.6;max-width:280px}
+.prog{width:120px;height:5px;background:var(--bg2);border-radius:3px;overflow:hidden}
+.prog-f{height:100%;background:linear-gradient(90deg,var(--green),var(--blue));border-radius:3px;transition:.3s}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg0)}
+::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--t2)}
+</style>
+</head>
+<body>
+
+<!-- ════ HEADER ════ -->
+<header class="hd">
+  <div class="logo">💻 CodeLearn · 智能代码学习平台</div>
+  <div class="lang-bar">
+    <button class="lb on" data-lang="js">JavaScript</button>
+    <button class="lb" data-lang="py">Python</button>
+    <button class="lb" data-lang="java">Java</button>
+    <button class="lb" data-lang="cpp">C++</button>
+  </div>
+</header>
+
+<!-- ════ MAIN ════ -->
+<div class="wrap">
+
+  <!-- ── TOP: Editor + Analysis ── -->
+  <div class="top">
+
+    <!-- 左：代码输入 -->
+    <div class="pane">
+      <div class="ph">
+        <span class="pt">📝 粘贴代码</span>
+        <div class="pa">
+          <button class="btn" onclick="loadExample()">加载示例</button>
+          <button class="btn btn-p" onclick="analyzeCode()">▶ 分析代码</button>
+        </div>
+      </div>
+      <div class="editor-wrap">
+        <textarea id="codeInput" spellcheck="false" placeholder="// 在此粘贴代码，点击「分析代码」即可获得逐行解析、概念详解和举一反三内容
+
+function greet(name) {
+    const message = &quot;Hello, &quot; + name + &quot;!&quot;;
+    console.log(message);
+    return message;
+}
+
+greet(&quot;World&quot;);"></textarea>
+      </div>
+    </div>
+
+    <!-- 右：分析结果 -->
+    <div class="pane">
+      <div class="tabs">
+        <button class="tab on" data-tab="lines">📌 逐行解析</button>
+        <button class="tab" data-tab="concepts">🧠 概念详解</button>
+        <button class="tab" data-tab="expand">🚀 举一反三</button>
+      </div>
+      <div class="tab-body" id="analysisBox">
+        <div class="empty">
+          <div class="empty-ic">🔍</div>
+          <div class="empty-t">等待分析</div>
+          <div class="empty-d">在左侧粘贴代码，点击「分析代码」按钮即可获得详细解析</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /top -->
+
+  <!-- ── BOTTOM: Quiz ── -->
+  <div class="bot">
+    <div class="qhd">
+      <span class="pt">🎯 代码测验</span>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span id="progText" style="font-size:13px;color:var(--t2)">尚未开始</span>
+        <div class="prog"><div class="prog-f" id="progFill" style="width:0%"></div></div>
+        <button class="btn btn-p" onclick="generateQuiz()" id="quizBtn" disabled>生成题目</button>
+      </div>
+    </div>
+    <div class="qwrap" id="quizBox">
+      <div class="empty" style="width:100%">
+        <div class="empty-ic">📝</div>
+        <div class="empty-t">请先分析代码</div>
+        <div class="empty-d">分析代码后，点击「生成题目」按钮创建针对该代码的测验</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+/* ═══════════════════════════════════════════════════
+   全局状态
+═══════════════════════════════════════════════════ */
+let currentLang = 'js';
+let analyzedLines = [];
+let quizData = null;
+let score = {done:0, correct:0};
+
+/* ═══════════════════════════════════════════════════
+   语言切换
+═══════════════════════════════════════════════════ */
+document.querySelectorAll('.lb').forEach(b=>{
+  b.onclick = ()=>{
+    document.querySelectorAll('.lb').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    currentLang = b.dataset.lang;
+  };
+});
+
+/* ═══════════════════════════════════════════════════
+   Tab 切换
+═══════════════════════════════════════════════════ */
+document.querySelectorAll('.tab').forEach(b=>{
+  b.onclick = ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    renderTab(b.dataset.tab);
+  };
+});
+
+/* ═══════════════════════════════════════════════════
+   加载示例
+═══════════════════════════════════════════════════ */
+const EXAMPLES = {
+  js:`function calculateAverage(numbers) {
+    if (numbers.length === 0) return 0;
+    let total = 0;
+    for (let i = 0; i < numbers.length; i++) {
+        total += numbers[i];
+    }
+    return total / numbers.length;
+}
+
+const scores = [85, 92, 78, 95, 88];
+const avg = calculateAverage(scores);
+console.log("平均分：" + avg);`,
+
+  py:`def calculate_average(numbers):
+    if len(numbers) == 0:
+        return 0
+    total = sum(numbers)
+    return total / len(numbers)
+
+scores = [85, 92, 78, 95, 88]
+avg = calculate_average(scores)
+print(f"平均分：{avg}")`,
+
+  java:`public class Calculator {
+    public static double average(int[] numbers) {
+        if (numbers.length == 0) return 0;
+        int total = 0;
+        for (int n : numbers) {
+            total += n;
+        }
+        return (double) total / numbers.length;
+    }
+    public static void main(String[] args) {
+        int[] scores = {85, 92, 78, 95, 88};
+        System.out.println("平均分：" + average(scores));
+    }
+}`,
+
+  cpp:`#include <iostream>
+#include <vector>
+using namespace std;
+
+double average(vector<int>& nums) {
+    if (nums.empty()) return 0;
+    int total = 0;
+    for (int n : nums) total += n;
+    return (double)total / nums.size();
+}
+
+int main() {
+    vector<int> scores = {85, 92, 78, 95, 88};
+    cout << "平均分：" << average(scores) << endl;
+    return 0;
+}`
+};
+
+function loadExample(){
+  document.getElementById('codeInput').value = EXAMPLES[currentLang] || EXAMPLES.js;
+}
+
+/* ═══════════════════════════════════════════════════
+   代码分析引擎（规则驱动）
+═══════════════════════════════════════════════════ */
+const JS_RULES = [
+  { re:/^function\s+(\w+)\s*\(([^)]*)\)/, type:'function-def',
+    explain:(m)=>`定义了一个名为 <strong>${m[1]}</strong> 的函数，接收参数 <strong>${m[2]||'无参数'}</strong>`,
+    chars:(m)=>[
+      {k:'function',v:'关键字，声明一个函数'},
+      {k:m[1],v:'函数名，遵循驼峰命名'},
+      {k:'( )',v:'括号内放参数列表'},
+      {k:'{ }',v:'花括号包裹函数体'}
+    ],
+    tip:'函数是可复用的代码块，定义一次，可多次调用。'
+  },
+  { re:/^\s*(const|let|var)\s+(\w+)\s*=\s*(.+)/, type:'var-decl',
+    explain:(m)=>`声明变量 <strong>${m[2]}</strong>，用 <strong>${m[1]}</strong> 关键字，初始值为 <code>${m[3].trim()}</code>`,
+    chars:(m)=>[
+      {k:m[1],v:m[1]==='const'?'常量声明，值不可重新赋值':m[1]==='let'?'块级变量，可重新赋值':'函数级变量，存在变量提升'},
+      {k:m[2],v:'变量名'},
+      {k:'=',v:'赋值运算符，将右侧值存入左侧变量'}
+    ],
+    tip:`${['const','let'].includes(m=>m[1])?'推荐优先使用 const，不需要重赋值时用 const 更安全。':'var 存在变量提升问题，推荐改用 let/const。'}`
+  },
+  { re:/^\s*if\s*\((.+)\)\s*(return\s*.+|{?)/, type:'conditional',
+    explain:(m)=>`条件判断：若 <strong>${m[1]}</strong> 为真，则执行分支逻辑`,
+    chars:(m)=>[
+      {k:'if',v:'关键字，开始条件判断'},
+      {k:'( )',v:'括号内是判断条件，结果为 true/false'},
+      {k:'return',v:'可选，满足条件时直接返回值，提前结束函数'}
+    ],
+    tip:'早返回（early return）是减少嵌套、提高可读性的常用技巧。'
+  },
+  { re:/^\s*for\s*\(let\s+(\w+)\s*=\s*(\d+);\s*\1\s*<\s*(.+);\s*\1(\+\+|--)/, type:'for-loop',
+    explain:(m)=>`for 循环：从 <strong>${m[1]}=${m[2]}</strong> 开始，每次递增，直到 <strong>${m[1]} < ${m[3]}</strong> 不满足为止`,
+    chars:(m)=>[
+      {k:'for',v:'循环关键字'},
+      {k:`let ${m[1]} = ${m[2]}`,v:'初始化：声明循环变量并赋初值'},
+      {k:`${m[1]} < ${m[3]}`,v:'条件：每轮循环前检查，为假时停止'},
+      {k:`${m[1]}++`,v:'更新：每轮结束后递增变量'}
+    ],
+    tip:'for 循环三要素：初始化、条件、更新，缺一不可，否则可能死循环。'
+  },
+  { re:/^\s*return\s+(.+)/, type:'return',
+    explain:(m)=>`返回语句：将 <strong>${m[1].trim()}</strong> 作为函数的返回值传回调用处`,
+    chars:()=>[
+      {k:'return',v:'关键字，结束函数执行并返回值'},
+    ],
+    tip:'函数中可以有多个 return，但执行到第一个 return 即刻退出函数。'
+  },
+  { re:/^\s*console\.log\((.+)\)/, type:'log',
+    explain:(m)=>`输出语句：将 <strong>${m[1]}</strong> 打印到控制台，用于调试或展示结果`,
+    chars:()=>[
+      {k:'console',v:'浏览器/Node 内置对象，提供调试工具'},
+      {k:'.log()',v:'方法调用，将参数输出到控制台'},
+    ],
+    tip:'console.log 是调试神器，但上线前记得清理，避免暴露内部信息。'
+  },
+  { re:/^\s*(\w+)\s*\+=\s*(.+)/, type:'augmented-assign',
+    explain:(m)=>`复合赋值：将 <strong>${m[2].trim()}</strong> 累加到变量 <strong>${m[1]}</strong> 上，等价于 ${m[1]} = ${m[1]} + ${m[2].trim()}`,
+    chars:(m)=>[
+      {k:'+=',v:'累加赋值运算符，先加后赋值'},
+    ],
+    tip:'类似的还有 -=、*=、/=、%=，统称复合赋值运算符，让代码更简洁。'
+  },
+];
+
+const PY_RULES = [
+  { re:/^def\s+(\w+)\s*\(([^)]*)\):/, type:'function-def',
+    explain:(m)=>`定义函数 <strong>${m[1]}</strong>，参数为 <strong>${m[2]||'无'}</strong>`,
+    chars:(m)=>[
+      {k:'def',v:'Python 定义函数的关键字'},
+      {k:m[1],v:'函数名'},
+      {k:':',v:'冒号表示函数头结束，下方缩进为函数体'}
+    ],
+    tip:'Python 用缩进（通常4个空格）表示代码块，不用花括号。'
+  },
+  { re:/^\s*if\s+(.+):/, type:'conditional',
+    explain:(m)=>`条件判断：若 <strong>${m[1]}</strong> 为真则执行下方缩进代码`,
+    chars:()=>[{k:'if',v:'条件关键字'},{k:':',v:'冒号结束条件表达式，下方缩进为分支体'}],
+    tip:'Python 的 if 不需要括号，条件直接写在 if 后面。'
+  },
+  { re:/^\s*return\s+(.+)/, type:'return',
+    explain:(m)=>`返回 <strong>${m[1].trim()}</strong> 作为函数结果`,
+    chars:()=>[{k:'return',v:'返回关键字，结束函数并返回值'}],
+    tip:''
+  },
+  { re:/^\s*(\w+)\s*=\s*(.+)/, type:'var-decl',
+    explain:(m)=>`将 <strong>${m[2].trim()}</strong> 赋值给变量 <strong>${m[1]}</strong>（Python 变量无需显式声明类型）`,
+    chars:(m)=>[{k:m[1],v:'变量名'},{k:'=',v:'赋值号'}],
+    tip:'Python 是动态类型语言，变量类型由赋值决定，可随时改变。'
+  },
+  { re:/^\s*print\s*\((.+)\)/, type:'print',
+    explain:(m)=>`输出 <strong>${m[1]}</strong> 到控制台`,
+    chars:()=>[{k:'print()',v:'Python 内置输出函数'}],
+    tip:'Python 3 中 print 是函数（带括号），Python 2 中是语句。'
+  },
+];
+
+const JAVA_RULES = [
+  { re:/public\s+class\s+(\w+)/, type:'class-def',
+    explain:(m)=>`声明公共类 <strong>${m[1]}</strong>，文件名必须与类名一致`,
+    chars:()=>[{k:'public',v:'访问修饰符，任何地方都可访问'},{k:'class',v:'声明类的关键字'}],
+    tip:'Java 中一切都在类里面，是面向对象语言的核心特征。'
+  },
+  { re:/public\s+static\s+(\w+)\s+(\w+)\s*\(([^)]*)\)/, type:'method-def',
+    explain:(m)=>`定义静态方法 <strong>${m[2]}</strong>，返回类型 <strong>${m[1]}</strong>，参数 <strong>${m[3]||'无'}</strong>`,
+    chars:()=>[{k:'static',v:'静态方法，无需创建对象即可调用'},{k:'返回类型',v:'必须显式声明返回值类型'}],
+    tip:'main 方法固定写法：public static void main(String[] args)，是程序入口。'
+  },
+  { re:/System\.out\.println\((.+)\)/, type:'print',
+    explain:(m)=>`打印输出 <strong>${m[1]}</strong> 并换行`,
+    chars:()=>[{k:'System',v:'Java 系统类'},{k:'.out',v:'标准输出流'},{k:'.println()',v:'打印并换行的方法'}],
+    tip:'println 打印后自动换行，print 不换行，printf 支持格式化输出。'
+  },
+];
+
+const CPP_RULES = [
+  { re:/#include\s*<(\w+)>/, type:'include',
+    explain:(m)=>`引入头文件 <strong>${m[1]}</strong>，获取其中的函数和类`,
+    chars:()=>[{k:'#include',v:'预处理指令，引入外部头文件'},{k:'< >',v:'尖括号表示系统标准头文件'}],
+    tip:'< > 用于系统头文件，" " 用于自定义头文件，如 #include "myfile.h"。'
+  },
+  { re:/using\s+namespace\s+(\w+)/, type:'namespace',
+    explain:(m)=>`使用命名空间 <strong>${m[1]}</strong>，之后可直接用其中的名字（如 cout 代替 std::cout）`,
+    chars:()=>[{k:'using namespace',v:'命名空间使用声明，简化代码书写'}],
+    tip:'生产代码中通常不推荐 using namespace std，可能引起命名冲突。'
+  },
+  { re:/cout\s*<<\s*(.+)/, type:'print',
+    explain:(m)=>`输出 <strong>${m[1]}</strong> 到标准输出`,
+    chars:()=>[{k:'cout',v:'C++ 标准输出流对象'},{k:'<<',v:'流插入运算符，将内容送入输出流'}],
+    tip:'endl 除了换行还会刷新缓冲区，性能敏感场景用 "\\n" 更快。'
+  },
+];
+
+const RULES_MAP = {js:JS_RULES, py:PY_RULES, java:JAVA_RULES, cpp:CPP_RULES};
+
+function analyzeCode(){
+  const raw = document.getElementById('codeInput').value.trim();
+  if(!raw){alert('请先粘贴代码！');return;}
+
+  const lines = raw.split('\n');
+  const rules = RULES_MAP[currentLang] || JS_RULES;
+  analyzedLines = [];
+
+  lines.forEach((line,idx)=>{
+    if(!line.trim()){return;}
+    let matched = null;
+    for(const rule of rules){
+      const m = line.match(rule.re);
+      if(m){
+        matched = {
+          num: idx+1,
+          raw: line,
+          explain: rule.explain(m),
+          chars: rule.chars(m),
+          tip: rule.tip,
+          type: rule.type
+        };
+        break;
+      }
+    }
+    if(!matched){
+      matched = {
+        num: idx+1,
+        raw: line,
+        explain: genericExplain(line, currentLang),
+        chars: genericChars(line),
+        tip: '',
+        type: 'generic'
+      };
+    }
+    analyzedLines.push(matched);
+  });
+
+  // 渲染
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelector('.tab[data-tab="lines"]').classList.add('on');
+  renderTab('lines');
+  document.getElementById('quizBtn').disabled = false;
+  score = {done:0, correct:0};
+  updateProgress();
+}
+
+function genericExplain(line, lang){
+  const t = line.trim();
+  if(!t || t.startsWith('//') || t.startsWith('#')) return '注释行：这行代码不会被执行，用于说明代码意图或临时禁用代码';
+  if(t === '{') return '开花括号：标记一个代码块的开始（函数体、循环体、条件体等）';
+  if(t === '}' || t === '};') return '闭花括号：标记代码块的结束';
+  if(t.includes('===') || t.includes('!==')) return `严格比较运算：<strong>${t}</strong> 比较值与类型是否完全相等`;
+  if(t.includes('++') || t.includes('--')) return `自增/自减运算：将变量值加1或减1`;
+  return `这一行：<code>${escHtml(t)}</code>，执行相应的操作`;
+}
+
+function genericChars(line){
+  const chars = [];
+  if(line.includes('(') && line.includes(')')) chars.push({k:'( )',v:'括号，用于函数调用或表达式分组'});
+  if(line.includes('[') && line.includes(']')) chars.push({k:'[ ]',v:'方括号，用于数组访问或定义'});
+  if(line.includes('"') || line.includes("'")) chars.push({k:'引号',v:'字符串字面量的起止符号'});
+  if(line.includes(';')) chars.push({k:';',v:'语句结束符（部分语言必须）'});
+  if(line.includes('.')) chars.push({k:'.',v:'点运算符，访问对象的属性或方法'});
+  return chars;
+}
+
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ═══════════════════════════════════════════════════
+   渲染分析内容
+═══════════════════════════════════════════════════ */
+let lastTab = 'lines';
+function renderTab(tab){
+  lastTab = tab;
+  const box = document.getElementById('analysisBox');
+  if(!analyzedLines.length){
+    box.innerHTML = `<div class="empty"><div class="empty-ic">🔍</div><div class="empty-t">等待分析</div><div class="empty-d">在左侧粘贴代码，点击「分析代码」按钮</div></div>`;
+    return;
+  }
+  if(tab==='lines') renderLines(box);
+  else if(tab==='concepts') renderConcepts(box);
+  else renderExpansion(box);
+}
+
+function renderLines(box){
+  box.innerHTML = analyzedLines.map((l,i)=>`
+    <div class="lcard" id="lc${i}">
+      <div class="lcard-hd" onclick="toggleCard(${i})">
+        <span class="lnum">L${l.num}</span>
+        <span class="lcode">${escHtml(l.raw)}</span>
+        <span class="larrow">▶</span>
+      </div>
+      <div class="lcard-bd">
+        <div class="lmean">📌 ${l.explain}</div>
+        ${l.chars.length ? `<div class="ltags">${l.chars.map(c=>`<span class="tag"><span class="k">${escHtml(c.k)}</span><span class="v"> → ${escHtml(c.v)}</span></span>`).join('')}</div>` : ''}
+        ${l.tip ? `<div class="tip">💡 <strong>小贴士：</strong>${l.tip}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
+  // 默认展开第一条
+  const first = document.getElementById('lc0');
+  if(first) first.classList.add('open');
+}
+
+function toggleCard(i){
+  const el = document.getElementById('lc'+i);
+  el.classList.toggle('open');
+}
+
+const CONCEPT_DB = {
+  'function-def':{
+    title:'函数（Function）',
+    desc:'函数是一段具有名称的可复用代码块。定义一次，可被多次调用，是代码复用和模块化的基础。',
+    related:['参数（Parameters）','返回值（Return Value）','作用域（Scope）','闭包（Closure）'],
+    example:'// 定义\nfunction add(a, b) { return a + b; }\n// 调用\nadd(3, 5); // → 8'
+  },
+  'var-decl':{
+    title:'变量声明（Variable Declaration）',
+    desc:'变量是存储数据的命名容器。const 声明常量（不可重新赋值）；let 声明块级变量；var 声明函数级变量（老写法）。',
+    related:['数据类型','作用域','变量提升（Hoisting）','解构赋值'],
+    example:'const PI = 3.14;    // 常量\nlet count = 0;       // 变量\ncount = count + 1;  // 重新赋值'
+  },
+  'for-loop':{
+    title:'for 循环（For Loop）',
+    desc:'用于重复执行一段代码。由初始化、条件判断、更新表达式三部分组成，常用于遍历数组或执行固定次数的操作。',
+    related:['while 循环','for...of 循环','for...in 循环','Array.forEach()','break / continue'],
+    example:'// 传统 for\nfor (let i = 0; i < 3; i++) {}\n// 现代写法\n[1,2,3].forEach(n => console.log(n));'
+  },
+  'conditional':{
+    title:'条件语句（Conditional）',
+    desc:'根据条件真假决定执行哪段代码，是程序分支决策的基础。',
+    related:['else / else if','三元运算符','switch-case','逻辑运算符 &&, ||'],
+    example:'// if-else\nif (x > 0) { /* 正 */ } else { /* 非正 */ }\n// 三元\nconst label = x > 0 ? "正" : "非正";'
+  },
+  'return':{
+    title:'返回语句（Return）',
+    desc:'结束函数执行，将指定值返回给调用方。函数可以有多个 return，执行到第一个即退出。',
+    related:['函数调用','早返回模式','void 函数'],
+    example:'function max(a, b) {\n    if (a > b) return a; // 早返回\n    return b;\n}'
+  },
+  'log':{
+    title:'控制台输出（Console）',
+    desc:'console.log 是最常用的调试工具，将数据输出到浏览器/终端控制台，不影响页面内容。',
+    related:['console.error()','console.warn()','debugger','断点调试'],
+    example:'console.log("值：", 42);\nconsole.log({ name: "Alice" });\nconsole.error("出错了！");'
+  },
+  'augmented-assign':{
+    title:'复合赋值运算符',
+    desc:'先做运算再赋值的简写形式，让代码更简洁。',
+    related:['算术运算符','赋值运算符','自增/自减'],
+    example:'let n = 10;\nn += 5;  // n = 15\nn -= 3;  // n = 12\nn *= 2;  // n = 24\nn /= 4;  // n = 6'
+  }
+};
+
+function renderConcepts(box){
+  const seen = new Set();
+  const items = [];
+  analyzedLines.forEach(l=>{
+    if(CONCEPT_DB[l.type] && !seen.has(l.type)){
+      seen.add(l.type);
+      items.push(CONCEPT_DB[l.type]);
+    }
+  });
+  if(!items.length){
+    box.innerHTML='<div class="empty"><div class="empty-ic">🧠</div><div class="empty-t">概念提取中</div><div class="empty-d">当前代码的概念正在整理</div></div>';
+    return;
+  }
+  box.innerHTML = items.map(c=>`
+    <div class="citem">
+      <div class="ctitle">📚 ${c.title}</div>
+      <div class="cdesc">${c.desc}</div>
+      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
+        ${c.related.map(r=>`<span style="padding:3px 9px;background:var(--bg2);border-radius:4px;font-size:12px;color:var(--blue)">${r}</span>`).join('')}
+      </div>
+      <div class="cex">// 示例\n${escHtml(c.example)}</div>
+    </div>
+  `).join('');
+}
+
+const EXPAND_DB = {
+  'function-def':[
+    {title:'箭头函数', desc:'ES6 简洁写法，自动绑定 this', code:'const add = (a, b) => a + b;'},
+    {title:'默认参数', desc:'参数可设置默认值', code:'function greet(name = "世界") {}'},
+    {title:'递归函数', desc:'函数调用自身', code:'function fact(n) {\n  return n<=1?1:n*fact(n-1);\n}'},
+    {title:'高阶函数', desc:'接收或返回函数', code:'[1,2,3].map(x => x * 2);'},
+  ],
+  'for-loop':[
+    {title:'for...of 循环', desc:'直接迭代数组元素，更简洁', code:'for (const item of arr) {}'},
+    {title:'Array.forEach', desc:'数组专用遍历方法', code:'arr.forEach((v, i) => {})'},
+    {title:'Array.map', desc:'返回新数组，不改变原数组', code:'const doubled = arr.map(x => x*2)'},
+    {title:'while 循环', desc:'条件未知时使用', code:'while (condition) { /* ... */ }'},
+  ],
+  'var-decl':[
+    {title:'解构赋值', desc:'从数组/对象中提取值', code:'const [a, b] = [1, 2];\nconst {x, y} = obj;'},
+    {title:'模板字符串', desc:'用反引号嵌入变量', code:'const msg = `Hello, ${name}!`'},
+    {title:'扩展运算符', desc:'展开数组或对象', code:'const copy = [...arr];\nconst merged = {...obj1, ...obj2}'},
+    {title:'类型推断', desc:'用 typeof 检查类型', code:'typeof 42     // "number"\ntypeof "hi"  // "string"'},
+  ],
+  'conditional':[
+    {title:'三元运算符', desc:'简洁的 if-else 写法', code:'const label = score>=60 ? "通过" : "不通过"'},
+    {title:'逻辑短路', desc:'&& 和 || 的短路求值', code:'const val = input || "默认值"'},
+    {title:'可选链', desc:'安全访问可能为 null 的属性', code:'const city = user?.address?.city'},
+    {title:'空值合并', desc:'?? 处理 null/undefined', code:'const v = value ?? "默认"'},
+  ],
+};
+
+function renderExpansion(box){
+  const seen = new Set();
+  const cards = [];
+  analyzedLines.forEach(l=>{
+    if(EXPAND_DB[l.type] && !seen.has(l.type)){
+      seen.add(l.type);
+      EXPAND_DB[l.type].forEach(e=>cards.push(e));
+    }
+  });
+  if(!cards.length){
+    box.innerHTML='<div class="empty"><div class="empty-ic">🚀</div><div class="empty-t">扩展内容</div><div class="empty-d">基于当前代码，将展示相关的进阶知识点</div></div>';
+    return;
+  }
+  box.innerHTML=`<div class="egrid">${cards.map(c=>`
+    <div class="ecard">
+      <div class="etitle">⚡ ${c.title}</div>
+      <div class="edesc">${c.desc}</div>
+      <div class="ecode">${escHtml(c.code)}</div>
+    </div>
+  `).join('')}</div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   测验系统
+═══════════════════════════════════════════════════ */
+const QUIZ_TEMPLATES = [
+  {
+    id:'explain',
+    badge:'qtype-mean',
+    label:'代码含义',
+    generate(lines){
+      const cands = lines.filter(l=>l.type!=='generic' && CONCEPT_DB[l.type]);
+      if(!cands.length) return null;
+      const l = cands[Math.floor(Math.random()*cands.length)];
+      return {
+        type:'explain',
+        questionHtml:`请解释以下这行代码的含义，说明它做了什么、用到了什么概念：`,
+        codeSnippet: l.raw.trim(),
+        answer: l.explain.replace(/<[^>]+>/g,''),
+        fullAnswer: `${l.explain}。\n${l.chars.map(c=>`「${c.k}」：${c.v}`).join('；')}${l.tip?('\n\n💡 '+l.tip):''}`,
+        keywords: l.chars.map(c=>c.k.toLowerCase())
+      };
+    }
+  },
+  {
+    id:'write',
+    badge:'qtype-write',
+    label:'写代码',
+    generate(lines){
+      const fns = lines.filter(l=>l.type==='function-def');
+      const loops = lines.filter(l=>l.type==='for-loop');
+      if(fns.length){
+        const f = fns[0];
+        const m = f.raw.match(/function\s+(\w+)\s*\(([^)]*)\)/);
+        if(m) return {
+          type:'write',
+          questionHtml:`参考上面代码中的 <strong>${m[1]}</strong> 函数，请写一个新函数 <strong>findMax</strong>，接收一个数字数组，返回其中的最大值。`,
+          codeSnippet: null,
+          answer:`function findMax(arr) {\n    if (arr.length === 0) return null;\n    let max = arr[0];\n    for (let i = 1; i < arr.length; i++) {\n        if (arr[i] > max) max = arr[i];\n    }\n    return max;\n}`,
+          fullAnswer:`function findMax(arr) {\n    if (arr.length === 0) return null;\n    let max = arr[0];\n    for (let i = 1; i < arr.length; i++) {\n        if (arr[i] > max) max = arr[i];\n    }\n    return max;\n}\n\n// 也可以用内置方法（更简洁）：\nconst findMax2 = arr => arr.length ? Math.max(...arr) : null;`,
+          keywords:['function','findmax','max','return','for','if']
+        };
+      }
+      return null;
+    }
+  },
+  {
+    id:'effect',
+    badge:'qtype-effect',
+    label:'看效果写代码',
+    generate(lines){
+      const logs = lines.filter(l=>l.type==='log');
+      const vars = lines.filter(l=>l.type==='var-decl');
+      if(logs.length && vars.length){
+        return {
+          type:'effect',
+          questionHtml:`希望控制台依次输出以下内容，请写出对应的 JavaScript 代码：`,
+          codeSnippet:`// 期望输出：
+// 1
+// 2
+// 3
+// 4
+// 5`,
+          answer:`for (let i = 1; i <= 5; i++) {\n    console.log(i);\n}`,
+          fullAnswer:`// 方法一：for 循环\nfor (let i = 1; i <= 5; i++) {\n    console.log(i);\n}\n\n// 方法二：while 循环\nlet i = 1;\nwhile (i <= 5) { console.log(i); i++; }\n\n// 方法三：数组方法（最简洁）\n[1,2,3,4,5].forEach(n => console.log(n));\n\n// 方法四：Array.from\nArray.from({length:5},(_,i)=>i+1).forEach(console.log);`,
+          keywords:['for','while','console.log','1','5']
+        };
+      }
+      return null;
+    }
+  }
+];
+
+let currentQuiz = null;
+
+function generateQuiz(){
+  if(!analyzedLines.length){return;}
+  const templates = QUIZ_TEMPLATES.filter(t=>{
+    const q = t.generate(analyzedLines);
+    return q !== null;
+  });
+  if(!templates.length){
+    document.getElementById('quizBox').innerHTML=`<div class="empty" style="width:100%"><div class="empty-ic">😅</div><div class="empty-t">题目不足</div><div class="empty-d">当前代码较简单，请尝试粘贴更复杂的代码</div></div>`;
+    return;
+  }
+  const tpl = templates[Math.floor(Math.random()*templates.length)];
+  currentQuiz = tpl.generate(analyzedLines);
+  if(!currentQuiz) return;
+
+  score.done++;
+  updateProgress();
+
+  const box = document.getElementById('quizBox');
+  box.innerHTML = `
+    <div class="qside">
+      <span class="qbadge ${tpl.badge}">${tpl.label}</span>
+      <div class="qtext">${currentQuiz.questionHtml}</div>
+      ${currentQuiz.codeSnippet ? `<div class="qcode">${escHtml(currentQuiz.codeSnippet)}</div>` : ''}
+      <div style="color:var(--t2);font-size:13px;margin-top:auto;padding-top:12px">
+        💡 提示：可以用自然语言解释，也可以直接写代码
+      </div>
+    </div>
+    <div class="qside">
+      <div class="answer-area">
+        <div style="font-size:13px;color:var(--t2);margin-bottom:8px">✏️ 你的答案：</div>
+        <textarea id="answerInput" placeholder="在此输入你的答案..."></textarea>
+        <div class="act-row">
+          <button class="btn btn-g" style="flex:1;padding:10px" onclick="submitAnswer()">提交答案</button>
+          <button class="btn btn-hint" onclick="showHint()">💡 提示</button>
+          <button class="btn" onclick="generateQuiz()">换题</button>
+        </div>
+      </div>
+      <div class="fb" id="feedbackBox"></div>
+    </div>
+  `;
+}
+
+function showHint(){
+  const q = currentQuiz;
+  if(!q) return;
+  const hint = q.keywords.slice(0,3).join('、');
+  alert(`💡 提示：答案中可能会用到这些关键词或概念：${hint}`);
+}
+
+function submitAnswer(){
+  const ans = (document.getElementById('answerInput')?.value||'').trim();
+  if(!ans){alert('请先写下你的答案再提交！');return;}
+  const q = currentQuiz;
+  if(!q) return;
+
+  const fb = document.getElementById('feedbackBox');
+  const correct = judgeAnswer(ans, q);
+  if(correct) score.correct++;
+  updateProgress();
+
+  fb.className = 'fb show ' + (correct ? 'fb-ok' : 'fb-ng');
+  fb.innerHTML = correct
+    ? `<div class="fb-hd">✅ 回答正确！很棒！</div>
+       <div class="fb-body">${generatePositiveFeedback(ans, q)}</div>
+       <div class="fb-ans"><div class="fb-ans-label">📖 标准参考答案</div><div class="fb-ans-code">${escHtml(q.fullAnswer)}</div></div>`
+    : `<div class="fb-hd">❌ 还需改进</div>
+       <div class="fb-body">${generateNegativeFeedback(ans, q)}</div>
+       <div class="fb-ans"><div class="fb-ans-label">✅ 正确答案</div><div class="fb-ans-code">${escHtml(q.fullAnswer)}</div></div>`;
+
+  fb.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function judgeAnswer(ans, q){
+  const low = ans.toLowerCase();
+  const hits = q.keywords.filter(k=>low.includes(k.toLowerCase()));
+  // 命中关键词超过一半算正确
+  return hits.length >= Math.ceil(q.keywords.length * 0.5);
+}
+
+function generatePositiveFeedback(ans, q){
+  if(q.type==='explain') return `你正确理解了这行代码的含义。理解代码的能力是编程的核心技能，继续保持！`;
+  if(q.type==='write') return `函数结构正确，思路清晰！请对比参考答案，看是否有更简洁的写法。`;
+  return `代码逻辑正确！参考答案提供了多种实现方式，可以对比学习不同风格的写法。`;
+}
+
+function generateNegativeFeedback(ans, q){
+  const low = ans.toLowerCase();
+  const hits = q.keywords.filter(k=>low.includes(k.toLowerCase()));
+  const miss = q.keywords.filter(k=>!low.includes(k.toLowerCase()));
+  let msg = '';
+  if(q.type==='explain'){
+    msg = `你的解释中提到了部分要点（${hits.length}/${q.keywords.length} 个关键概念），但还缺少对 <strong>${miss.slice(0,2).join('、')}</strong> 等概念的说明。`;
+  } else {
+    msg = `代码中缺少一些关键元素，如 <strong>${miss.slice(0,3).join('、')}</strong> 等。请仔细阅读题目要求，再对比参考答案理解完整思路。`;
+  }
+  msg += '不用担心，学习就是不断修正的过程，看完答案再自己手写一遍效果会更好！';
+  return msg;
+}
+
+function updateProgress(){
+  document.getElementById('progText').textContent =
+    score.done > 0 ? `答题 ${score.done} 题 · 正确 ${score.correct} 题` : '尚未开始';
+  const pct = score.done > 0 ? Math.round(score.correct/score.done*100) : 0;
+  document.getElementById('progFill').style.width = pct+'%';
+}
+
+/* ═══════════════════════════════════════════════════
+   初始化 — 默认加载示例并分析
+═══════════════════════════════════════════════════ */
+window.onload = ()=>{
+  loadExample();
+  analyzeCode();
+};
+</script>
+</body>
+</html>
